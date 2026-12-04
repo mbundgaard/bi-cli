@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- None.
+- Publish the catalog bundle to the Muneris tools site as the last step of a release:
+  catalog metadata, an exporter for four public documents and a publishing workflow.
+  The release gate now runs the exporter before npm publication. No change to the CLI
+  itself.
 
 ## 0.1.1 - 2026-10-14
 
