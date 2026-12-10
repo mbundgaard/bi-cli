@@ -2,10 +2,20 @@
 
 ## Unreleased
 
+- None.
+
+## 0.1.2 - 2026-12-10
+
+- Fix login on Oracle environments whose login service sends a cookie scoped to a
+  domain the service's host does not belong to (seen: a load-balancer routing cookie on
+  MTE2). `bi auth login` stopped at once with "IDM returned an invalid cookie". Such a
+  cookie is now ignored, as a browser does: it is never stored or sent, and stderr says
+  how many were ignored, without their contents. Every other cookie error still stops
+  the login. This applies to login and refresh. Verified live with a login on MTE2.
 - Publish the catalog bundle to the Muneris tools site as the last step of a release:
   catalog metadata, an exporter for four public documents and a publishing workflow.
-  The release gate now runs the exporter before npm publication. No change to the CLI
-  itself.
+  The release gate now runs the exporter before npm publication.
+- No change to CLI commands, requests or responses.
 
 ## 0.1.1 - 2026-10-14
 

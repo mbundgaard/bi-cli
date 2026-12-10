@@ -1,6 +1,6 @@
 {
   "name": "@muneris/bi-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Oracle Simphony Business Intelligence CLI with company authentication and verbatim dimension, transaction, aggregation, cash-management, fiscal, KDS, labor, payment-dimension and payment-transaction queries",
   "type": "module",
   "license": "MIT",
