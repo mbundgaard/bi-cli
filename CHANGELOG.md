@@ -2,11 +2,19 @@
 
 ## Unreleased
 
+- None.
+
+## 0.2.0 - 2026-12-10
+
+The enterprise short name now always comes from the client ID, and `--org` is gone.
+This is a breaking change for commands that used `--org`.
+
 - The enterprise short name always comes from the client ID, which Oracle issues as
-  Base64 of `<short name>.<UUID>`. The `--org` option of `bi auth config` is removed; a
-  command given `--org` fails like any unknown option. A client ID of another form is
-  refused. A short name saved before is ignored: a saved profile whose short name
-  differs from its client ID's moves to the key its client ID gives, with its tokens.
+  Base64 of `<short name>.<UUID>`. **The `--org` option of `bi auth config` is removed;
+  a command given `--org` now fails** like any unknown option (exit 6): drop it. A client
+  ID of another form is refused. A short name saved before is ignored: a saved login
+  whose short name differs from its client ID's moves to the key its client ID gives,
+  with its tokens, so no new login is needed.
 - Login help, the authentication guide and the catalog's agent guidance say what the
   password is for: it is used only to obtain tokens and never saved, the tokens then
   renew themselves, so a temporary password is fine. Agents use it for the login and do

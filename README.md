@@ -39,7 +39,7 @@ To install this local checkout's `bi` command, build and pack it first:
 ```sh
 npm run build
 npm pack
-npm install --global ./muneris-bi-cli-0.1.2.tgz
+npm install --global ./muneris-bi-cli-0.2.0.tgz
 bi --help
 ```
 
