@@ -78,8 +78,10 @@ CONTRIBUTING.md and docs/DEVELOPMENT.md before changing implementation.
   src/responses.ts. No output-mode flags, agent detection or silent truncation.
 - Local commands keep JSON envelopes; diagnostics go to stderr. HTTP error exit codes
   survive file delivery. Auth responses never go through data export handling.
-- BI uses id_token, not access_token. Client IDs are opaque; enterprise shortname is
-  explicit. Preserve Oracle cookies, client-ID padding and username case.
+- BI uses id_token, not access_token. The enterprise short name always comes from the
+  client ID (Base64 of <short name>.<UUID>; owner decision 2026-12-10): there is no --org
+  option, and a short name stored or supplied any other way is ignored. Send the client ID
+  unchanged. Preserve Oracle cookies, client-ID padding and username case.
 - State belongs in fixed per-user BiCli application data, separate from STS. No
   application environment-variable configuration or user-facing directory override.
 - Passwords are used for login only. Use supplied credentials for authorized login;
@@ -91,8 +93,8 @@ CONTRIBUTING.md and docs/DEVELOPMENT.md before changing implementation.
   Remove known-expired token sets without refresh, preserving configuration/selection.
   No data retries, redirects or TLS bypass. Lock auth mutations and persist each
   rotated token set atomically. Preserve complete recovery copies on rename failure.
-- Keys are explicit enterpriseShortname@lowercaseAuthHostname; never decode the client
-  ID or guess from shorthand. Pin the active key per operation. Select/delete require
+- Keys are enterpriseShortname@lowercaseAuthHostname, the short name read from the client
+  ID; never guess from shorthand. Pin the active key per operation. Select/delete require
   exact keys; confirm deletion intent. Successful login saves/selects; failed login
   preserves profiles. Config prepares login without changing saved tokens. Duplicate
   same-user/company/hostname logins report saved expiry rather than authenticating again.

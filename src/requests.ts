@@ -78,7 +78,7 @@ export function buildDimensionRequest(endpoint: DimensionEndpoint, state: State,
   return buildPostRequest(endpoint.operation, state, body, options.allLocations ? 'organization-wide' : 'location-scoped');
 }
 export function buildPostRequest(operation: string, state: State, body: Record<string, unknown>, scope = 'location-scoped') {
-  if (!state.auth.orgName || !state.auth.apiUrl) throw new CliError(Exit.notConfigured, 'BI application URL and enterprise shortname are required; run bi auth config');
+  if (!state.auth.orgName || !state.auth.apiUrl) throw new CliError(Exit.notConfigured, 'BI application URL and client ID are required; run bi auth config');
   // Dot segments are normalized even when encoded by URL implementations.
   if (['.', '..'].includes(state.auth.orgName)) throw new CliError(Exit.usage, 'Enterprise shortname cannot be a URL dot segment');
   const url = `${baseUrl(state.auth.apiUrl)}/bi/v1/${encodeURIComponent(state.auth.orgName)}/${operation}`;

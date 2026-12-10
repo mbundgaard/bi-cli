@@ -9,10 +9,10 @@ import { executeDimension } from '../dist/requests.js';
 import { dimensionEndpoints } from '../dist/areas/pos-dimensions.js';
 import { AuthClient } from '../dist/auth.js';
 import { spawn } from 'node:child_process';
-import { setup, tokens, form } from './helpers.mjs';
+import { setup, tokens, form, clientIdFor } from './helpers.mjs';
 const command = ['pos-dimensions', 'revenue-centers', 'list', '--loc-ref', 'synthetic'];
 function profile(code, url, extra = {}) {
-  return { schemaVersion: 1, auth: { orgName: code, clientId: code + '-opaque-client==', authUrl: url, apiUrl: url, username: code + '_USER' },
+  return { schemaVersion: 1, auth: { orgName: code, clientId: clientIdFor(code), authUrl: url, apiUrl: url, username: code + '_USER' },
     tokens: { ...tokens(), idToken: code + '-id', refreshToken: code + '-refresh', obtainedAt: new Date(Date.now() - 2 * DAY).toISOString(), expiresIn: 14 * DAY / 1000 },
     refreshAfter: new Date(Date.now() - HOUR).toISOString(), ...extra };
 }
@@ -22,18 +22,20 @@ async function save(s, profiles, selected = 0) {
   return keys;
 }
 function renewal(res, name) { res.end(JSON.stringify({ id_token: name + '-new-id', refresh_token: name + '-new-refresh', access_token: 'never-for-bi', expires_in: '1209600' })); }
-test('keys use explicit shortname and lowercase hostname, never decode client IDs; foreign/invalid registries fail closed', () => {
+test('keys use the short name read from the client ID and the lowercase hostname; foreign/invalid registries fail closed', () => {
   const p = profile('Enterprise', 'https://IDM.example.invalid:9443/path');
   assert.equal(companyKey(p.auth), 'Enterprise@idm.example.invalid');
+  assert.equal(companyKey({ ...p.auth, orgName: 'Ignored' }), 'Enterprise@idm.example.invalid');
   const key = companyKey(p.auth);
   for (const value of [
     { schemaVersion: 2, companies: {}, activeCompany: null },
     { schemaVersion: 2, product: 'bi', companies: {}, activeCompany: 'missing' },
-    { schemaVersion: 2, product: 'bi', companies: { wrong: p }, activeCompany: null },
-    { schemaVersion: 2, product: 'bi', companies: { [key]: { ...p, refreshAfter: '123' } }, activeCompany: null },
+        { schemaVersion: 2, product: 'bi', companies: { [key]: { ...p, refreshAfter: '123' } }, activeCompany: null },
     { schemaVersion: 2, product: 'bi', companies: { [key]: { ...p, auth: { ...p.auth, password: 'never-save' } } }, activeCompany: null },
     { schemaVersion: 2, product: 'bi', companies: { [key]: { ...p, tokens: { ...p.tokens, accessToken: 'foreign' } } }, activeCompany: null },
-  ]) assert.throws(() => validateCompanies(value));
+    { schemaVersion: 2, product: 'bi', companies: { [key]: { ...p, auth: { ...p.auth, clientId: 'opaque-synthetic==' } } }, activeCompany: null },
+    { schemaVersion: 2, product: 'bi', companies: { [key]: { ...p, auth: { ...p.auth, clientId: undefined } } }, activeCompany: null },
+  ]) assert.throws(() => validateCompanies(structuredClone(value)));
   const now = Date.now();
   assert.equal(tokenSummary({ ...tokens(), obtainedAt: new Date(now - 999).toISOString(), expiresIn: 1 }, now).expired, false);
   assert.equal(tokenSummary({ ...tokens(), obtainedAt: new Date(now - 1000).toISOString(), expiresIn: 1 }, now).expired, true);
@@ -61,7 +63,7 @@ test('exact selection/deletion distinguishes environments; deleting active never
 });
 test('config leaves existing tokens/selection intact; duplicates skip login without needing a password', async t => {
   const s = await setup(t), a = profile('A', s.url), b = profile('B', s.url), [ka, kb] = await save(s, [a, b]);
-  assert.equal((await s.run(['auth', 'config', '--org', 'B', '--username', 'B_USER', '--client-id', b.auth.clientId])).code, 0);
+  assert.equal((await s.run(['auth', 'config', '--username', 'B_USER', '--client-id', b.auth.clientId])).code, 0);
   let registry = await s.store.loadCompanies(); assert.equal(registry.activeCompany, ka); assert.deepEqual(registry.companies[ka], a);
   const duplicate = await s.run(['auth', 'login']); assert.equal(duplicate.code, 0); assert.equal(JSON.parse(duplicate.stdout).data.alreadyStored, true);
   assert.equal((await s.store.loadCompanies()).activeCompany, ka); assert.equal(s.calls.length, 0);
@@ -93,7 +95,7 @@ for (const failure of [false, true]) test(`preflight renews inactive profiles an
   const renewed = [];
   const s = await setup(t, async (req, res) => {
     if (req.url.endsWith('/token')) {
-      const body = await form(req), name = body.get('client_id').slice(0, 1); renewed.push(name);
+      const body = await form(req), name = Buffer.from(body.get('client_id'), 'base64').toString().slice(0, 1); renewed.push(name);
       assert.equal(body.get('refresh_token'), name + '-refresh'); assert.equal(req.headers.authorization, undefined);
       if (failure && name === 'A') { res.writeHead(503); res.end('offline'); } else renewal(res, name);
     } else { assert.equal(req.headers.authorization, failure ? 'Bearer A-id' : 'Bearer A-new-id'); res.end('EXACT\r\n'); }

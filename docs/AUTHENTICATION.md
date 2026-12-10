@@ -2,13 +2,13 @@
 
 ## Credentials and configuration
 
-Obtain a BI API account's authentication server URL, application server URL, username,
-client ID and enterprise shortname from Reporting and Analytics. No environment hosts,
-organizations, accounts, locations or revenue centers are guessed. HTTPS is required;
+Obtain a BI API account's authentication server URL, application server URL, username
+and client ID from Reporting and Analytics. No environment hosts, accounts, locations or
+revenue centers are guessed. HTTPS is required;
 HTTP loopback is accepted for synthetic local tests only. There is no TLS bypass flag.
 
 ```sh
-bi auth config --auth-url https://idm.example.com --api-url https://reports.example.com --username "<user>" --client-id "<client-id>" --org "<shortname>"
+bi auth config --auth-url https://idm.example.com --api-url https://reports.example.com --username "<user>" --client-id "<client-id>"
 bi auth login --password "<password>"
 bi auth status
 bi auth refresh
@@ -25,9 +25,10 @@ not comment on how it was shared, advise changing it or explain password policy.
 refuse the login because a password was supplied. Do not echo the password or store it
 in source, files, logs, examples or feedback. Prefer existing saved tokens when usable.
 
-The client ID is opaque. The guide's example decodes to two UUID-like components,
-not an enterprise shortname. BI therefore has an explicit `--org`; it does not borrow
-STS's client-ID decoder. Configuration prepares the next login without altering
+The enterprise short name comes from the client ID: Oracle issues the client ID as the
+Base64 encoding of `<short name>.<UUID>`, and `bi` reads the short name from it. There
+is no `--org` option. A client ID of another form is refused. The client ID itself is
+saved and sent to Oracle exactly as given. Configuration prepares the next login without altering
 saved profiles or active tokens. Successful login stores the new configuration and
 selects its company; failed login preserves profiles and selection. `auth show`
 shows prepared configuration when present; `auth status` describes the active profile.
@@ -42,9 +43,13 @@ bi company delete "<enterpriseShortname>@<authHostname>"
 bi auth logout
 ```
 
-Keys combine the explicitly supplied enterprise shortname with the lowercase auth
+Keys combine the enterprise short name read from the client ID with the lowercase auth
 hostname, excluding scheme, port and path. Full URLs remain in each profile. No
-client-ID decoding, bare-code selection or fuzzy matching. Agents should list and
+bare-code selection or fuzzy matching. A profile saved before 2026-12-10 with a short
+name that differs from its client ID's (for example in case) moves to the key its
+client ID gives, with its tokens; the saved file is rewritten at the next change.
+Should two saved profiles meet on one key, the one already under that key is kept,
+else the active one, else the one with the newer tokens. Agents should list and
 disambiguate shorthand, and confirm deletion intent before running the command.
 Listing means locally configured, not verified Oracle access.
 

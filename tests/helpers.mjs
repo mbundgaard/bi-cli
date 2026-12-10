@@ -4,7 +4,9 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { StateStore } from '../dist/state.js';
-export const clientId = Buffer.from('00000000-0000-4000-8000-000000000001.00000000-0000-4000-8000-000000000002').toString('base64');
+// Oracle's client IDs are Base64 of <enterprise short name>.<UUID>; the short name is read from them.
+export const clientIdFor = org => Buffer.from(`${org}.00000000-0000-4000-8000-000000000002`).toString('base64');
+export const clientId = clientIdFor('test-enterprise');
 export const tokens = () => ({ idToken: 'synthetic-id', refreshToken: 'synthetic-refresh', codeVerifier: 'a'.repeat(43), obtainedAt: new Date().toISOString(), expiresIn: 3600 });
 export async function setup(t, handler = (_, res) => { res.writeHead(500); res.end(); }) {
   const directory = await mkdtemp(path.join(tmpdir(), 'bi-tests-'));

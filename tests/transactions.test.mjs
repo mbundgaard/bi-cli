@@ -7,7 +7,7 @@ import { transactionEndpoints } from '../dist/areas/pos-transactions.js';
 import { buildTransactionRequest, utcCursor, integerOption, executeTransaction } from '../dist/transaction-requests.js';
 import { StateStore, DAY } from '../dist/state.js';
 import { parseJson } from '../dist/json.js';
-import { setup, tokens, form } from './helpers.mjs';
+import { setup, tokens, form, clientIdFor } from './helpers.mjs';
 const guest = transactionEndpoints.find(e => e.noun === 'guest-checks');
 const state = { schemaVersion: 1, auth: { orgName: 'synthetic', apiUrl: 'https://reports.example.invalid' } };
 const date = '2024-02-29';
@@ -189,7 +189,7 @@ test('transaction call pins its company across selection changes and uses the sh
   const s = await setup(t, async (req, res) => { req.resume(); assert.equal(req.headers.authorization, 'Bearer synthetic-id'); assert.match(req.url, /test-enterprise/); res.end(raw); });
   await s.store.mutate(async current => { current.tokens = tokens(); });
   const registry = await s.store.loadCompanies(), original = registry.activeCompany, other = 'OTHER@127.0.0.1';
-  await s.store.mutateCompanies(async current => { current.companies[other] = { ...current.companies[original], auth: { ...current.companies[original].auth, orgName: 'OTHER' }, tokens: { ...tokens(), idToken: 'other-id' }, refreshAfter: new Date(Date.now() + DAY).toISOString() }; });
+  await s.store.mutateCompanies(async current => { current.companies[other] = { ...current.companies[original], auth: { ...current.companies[original].auth, orgName:'OTHER',clientId:clientIdFor('OTHER') }, tokens: { ...tokens(), idToken: 'other-id' }, refreshAfter: new Date(Date.now() + DAY).toISOString() }; });
   class Switching extends StateStore { count = 0; async loadCompanies() { if (++this.count === 2) await s.store.mutateCompanies(async current => { current.activeCompany = other; }); return super.loadCompanies(); } }
   let out = '', notified = false;
   t.mock.method(process.stdout, 'write', (chunk, callback) => { out += chunk; if (typeof callback === 'function') callback(); return true; });

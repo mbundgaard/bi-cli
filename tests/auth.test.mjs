@@ -37,7 +37,7 @@ for (const status of [200, 303]) test(`login preserves authorize cookies (${stat
       assert.ok(!req.headers.cookie.includes('lb-route'));
       assert.equal(body.get('password'), password);
       assert.equal(body.get('username'), 'Synthetic_User');
-      assert.equal(body.get('orgname'), 'test-enterprise'); // Not the decoded client-ID prefix.
+      assert.equal(body.get('orgname'), 'test-enterprise'); // Read from the client ID.
       res.end(JSON.stringify({ nextOp: 'redirect', success: true, redirectUrl: 'apiaccount://callback?code=synthetic-code' })); return;
     }
     assert.ok(url.pathname.endsWith('/token')); assert.equal(body.get('code'), 'synthetic-code');

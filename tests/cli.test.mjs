@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { areas } from '../dist/areas/index.js';
-import { setup, tokens, clientId } from './helpers.mjs';
+import { setup, tokens, clientId, clientIdFor } from './helpers.mjs';
 
 test('nine areas retain Oracle terminology; POS dimensions and transactions are implemented', async t => {
   assert.deepEqual(areas.map(a => a.name), ['aggregations', 'cash-management', 'fiscal-transactions', 'kitchen-performance', 'labor', 'payment-dimensions', 'payment-transactions', 'pos-dimensions', 'pos-transactions']);
@@ -47,13 +47,48 @@ test('login help says what the password is for and tells agents to use it withou
   assert.equal(s.calls.length, 0);
 });
 
-test('configuration uses explicit BI organization and preserves opaque client ID and case', async t => {
+test('configuration reads the short name from the client ID, keeps the client ID exactly, and has no --org', async t => {
   const s = await setup(t);
   await s.store.mutate(async state => { state.tokens = tokens(); });
-  const result = await s.run(['auth', 'config', '--org', 'EXPLICIT', '--client-id', clientId, '--username', 'CasePreserved']);
+  const map = clientIdFor('MAP');
+  const result = await s.run(['auth', 'config', '--client-id', map, '--username', 'CasePreserved']);
   assert.equal(result.code, 0, result.stderr);
-  const saved = await s.store.load(); assert.equal(saved.auth.orgName, 'EXPLICIT'); assert.equal(saved.auth.clientId, clientId);
+  const saved = await s.store.load(); assert.equal(saved.auth.orgName, 'MAP'); assert.equal(saved.auth.clientId, map);
+  assert.match(map, /=$/); // padding kept as given
   assert.equal(saved.auth.username, 'CasePreserved'); assert.equal(saved.tokens, undefined);
+  const before = await readFile(s.store.file, 'utf8');
+  for (const args of [['auth', 'config', '--org', 'EXPLICIT'], ['auth', 'config', '--client-id', map, '--org', 'MAP'], ['auth', 'login', '--password', 'synthetic', '--org', 'MAP']]) {
+    const refused = await s.run(args); assert.equal(refused.code, 6, args.join(' ')); assert.match(refused.stderr, /Invalid command or arguments|unknown option/i);
+  }
+  for (const bad of ['opaque-synthetic==', Buffer.from('MAP-without-uuid').toString('base64'), Buffer.from('.00000000-0000-4000-8000-000000000002').toString('base64'), 'TUFQ.']) {
+    const refused = await s.run(['auth', 'config', '--client-id', bad]); assert.equal(refused.code, 6, bad);
+    assert.match(refused.stderr, /Client ID must be the Base64 encoding of <enterprise short name>\.<UUID>/);
+  }
+  assert.equal(await readFile(s.store.file, 'utf8'), before);
+  assert.doesNotMatch((await s.run(['auth', 'config', '--help'])).stdout, /--org/);
+  assert.equal(s.calls.length, 0);
+});
+test('a saved profile follows its client ID: a different stored short name moves it with its tokens', async t => {
+  const s = await setup(t);
+  const host = new URL(s.url).hostname, map = clientIdFor('MAP');
+  const profile = (org, idToken, obtainedAt) => ({ schemaVersion: 1, auth: { authUrl: s.url, apiUrl: s.url, clientId: map, orgName: org, username: 'Synthetic_User' },
+    tokens: { ...tokens(), idToken, obtainedAt }, refreshAfter: new Date(Date.now() + 3_600_000).toISOString() });
+  const older = new Date(Date.now() - 60_000).toISOString(), newer = new Date().toISOString();
+  await writeFile(s.store.file, JSON.stringify({ schemaVersion: 2, product: 'bi', activeCompany: `map@${host}`, companies: { [`map@${host}`]: profile('map', 'lower-id', newer) } }));
+  let registry = await s.store.loadCompanies();
+  assert.deepEqual(Object.keys(registry.companies), [`MAP@${host}`]); assert.equal(registry.activeCompany, `MAP@${host}`);
+  assert.equal(registry.companies[`MAP@${host}`].auth.orgName, 'MAP'); assert.equal(registry.companies[`MAP@${host}`].tokens.idToken, 'lower-id');
+  const status = JSON.parse((await s.run(['auth', 'status'])).stdout).data;
+  assert.equal(status.activeCompany, `MAP@${host}`); assert.equal(status.state, 'valid');
+  // Two profiles that meet on one key: the one already under it is kept, and stays active.
+  await writeFile(s.store.file, JSON.stringify({ schemaVersion: 2, product: 'bi', activeCompany: `map@${host}`,
+    companies: { [`map@${host}`]: profile('map', 'lower-id', newer), [`MAP@${host}`]: profile('MAP', 'upper-id', older) } }));
+  registry = await s.store.loadCompanies();
+  assert.deepEqual(Object.keys(registry.companies), [`MAP@${host}`]); assert.equal(registry.activeCompany, `MAP@${host}`);
+  assert.equal(registry.companies[`MAP@${host}`].tokens.idToken, 'upper-id');
+  // An old profile without a client ID carries no short name.
+  await writeFile(s.store.file, JSON.stringify({ schemaVersion: 2, product: 'bi', activeCompany: null, companies: {}, pending: { schemaVersion: 1, auth: { authUrl: s.url, orgName: 'Ignored' } } }));
+  assert.equal((await s.store.load()).auth.orgName, undefined);
   assert.equal(s.calls.length, 0);
 });
 test('identical settings keep saved tokens; changed endpoints prepare token-free login configuration', async t => {
@@ -83,7 +118,7 @@ test('invalid flags/configuration and missing credentials fail locally without t
     ['auth', 'config', '--auth-url', 'http://idm.example.invalid'],
     ['auth', 'config', '--auth-url', 'https://secret@example.invalid'],
     ['auth', 'config', '--api-url', 'https://example.invalid/?query=x'],
-    ['auth', 'config', '--org', ' '], ['--state-dir', 'unused', 'auth', 'status'],
+    ['auth', 'config', '--org', 'Synthetic'], ['auth', 'config', '--client-id', ' '], ['--state-dir', 'unused', 'auth', 'status'],
     ['auth', 'login', '--password', 'synthetic', '--insecure'],
   ]) { const result = await s.run(args); assert.equal(result.code, 6, JSON.stringify(args)); assert.equal(result.stdout, ''); }
   assert.equal(s.calls.length, 0); assert.equal(await readFile(s.store.file, 'utf8'), before);

@@ -4,6 +4,7 @@ import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { CliError, Exit } from './output.js';
 import { validateUrl } from './transport.js';
+import { organizationFromClientId } from './identity.js';
 
 export interface AuthConfig {
   authUrl?: string; apiUrl?: string; clientId?: string; orgName?: string; username?: string;
@@ -65,11 +66,16 @@ export function validateState(value: unknown): State {
     if (!timestamp(value.tokens.obtainedAt as string) || (seconds !== undefined && (typeof seconds !== 'number' || !Number.isSafeInteger(seconds) || seconds < 0 || !Number.isFinite(new Date(time + seconds * 1000).getTime())))) fail('Invalid token lifetime');
     if (!/^[A-Za-z0-9._~-]{43,128}$/.test(value.tokens.codeVerifier as string)) fail('Invalid saved PKCE verifier');
   }
+  // The short name always follows the client ID; a stored one is ignored and replaced.
+  if (typeof value.auth.clientId === 'string') {
+    try { value.auth.orgName = organizationFromClientId(value.auth.clientId); }
+    catch { fail('Invalid auth.clientId: not the Base64 encoding of <enterprise short name>.<UUID>'); }
+  } else delete value.auth.orgName;
   return value as unknown as State;
 }
 export function companyKey(auth: AuthConfig): string {
-  if (!auth.orgName?.trim() || !auth.authUrl) throw new CliError(Exit.notConfigured, 'Enterprise shortname and auth URL are required to identify a BI company');
-  return `${auth.orgName}@${new URL(baseUrl(auth.authUrl)).hostname.toLowerCase()}`;
+  if (!auth.clientId || !auth.authUrl) throw new CliError(Exit.notConfigured, 'Client ID and auth URL are required to identify a BI company');
+  return `${organizationFromClientId(auth.clientId)}@${new URL(baseUrl(auth.authUrl)).hostname.toLowerCase()}`;
 }
 function scheduleLegacy(profile: Company): void {
   if (profile.tokens && profile.refreshAfter === undefined) profile.refreshAfter = new Date(Date.parse(profile.tokens.obtainedAt) + DAY).toISOString();
@@ -78,7 +84,7 @@ export function validateCompanies(value: unknown): CompanyState {
   if (!object(value)) fail('Invalid BI company state');
   if (value.schemaVersion === 1) {
     const legacy = validateState(value), registry = emptyCompanies();
-    if (legacy.auth.orgName && legacy.auth.authUrl) {
+    if (legacy.auth.clientId && legacy.auth.authUrl) {
       const key = companyKey(legacy.auth), profile: Company = { ...legacy };
       scheduleLegacy(profile); registry.companies[key] = profile; registry.activeCompany = key;
     } else registry.pending = legacy;
@@ -86,15 +92,31 @@ export function validateCompanies(value: unknown): CompanyState {
   }
   if (value.schemaVersion !== 2 || value.product !== 'bi' || !object(value.companies) || (value.activeCompany !== null && typeof value.activeCompany !== 'string')) fail('Invalid BI company registry; STS state cannot be imported');
   if (Object.keys(value).some(key => !['schemaVersion', 'product', 'activeCompany', 'companies', 'pending'].includes(key))) fail('Unknown BI registry field');
+  if (value.activeCompany !== null && !Object.hasOwn(value.companies, value.activeCompany as string)) fail('Active company is absent from the registry');
+  // A profile's key is <short name from its client ID>@<auth host>. A profile saved under
+  // another short name (one given separately before 2026-12-10) moves to its derived key
+  // with its tokens. Should two profiles meet on one key, the one already under it is
+  // kept, else the active one, else the one with the newer tokens.
+  const found: Record<string, { from: string; company: Company }> = {};
+  const wasActive = value.activeCompany as string | null;
+  let activeKey: string | null = null;
+  const newer = (a: Company, b: Company) => (Date.parse(a.tokens?.obtainedAt ?? '') || 0) > (Date.parse(b.tokens?.obtainedAt ?? '') || 0);
   for (const [key, item] of Object.entries(value.companies)) {
     if (!object(item)) fail('Invalid BI company profile');
     const { refreshAfter, ...snapshot } = item;
     const profile = validateState(snapshot);
-    if (companyKey(profile.auth) !== key) fail('Company key does not match its enterprise shortname/auth hostname');
+    if (!profile.auth.clientId || !profile.auth.authUrl) fail('Saved BI company has no client ID or auth URL');
     if (refreshAfter !== undefined && (typeof refreshAfter !== 'string' || !timestamp(refreshAfter))) fail('Invalid refreshAfter timestamp');
     scheduleLegacy(item as unknown as Company);
+    const derived = companyKey(profile.auth), candidate = { from: key, company: item as unknown as Company };
+    if (key === wasActive) activeKey = derived;
+    const other = found[derived];
+    const wins = !other || (other.from !== derived && (key === derived
+      || (other.from !== wasActive && (key === wasActive || newer(candidate.company, other.company)))));
+    if (wins) found[derived] = candidate;
   }
-  if (value.activeCompany !== null && !Object.hasOwn(value.companies, value.activeCompany as string)) fail('Active company is absent from the registry');
+  value.companies = Object.fromEntries(Object.entries(found).map(([key, entry]) => [key, entry.company]));
+  value.activeCompany = activeKey;
   if (value.pending !== undefined) validateState(value.pending);
   return value as unknown as CompanyState;
 }

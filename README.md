@@ -50,7 +50,7 @@ account assumed to have BI access. Check state first:
 
 ```sh
 bi auth status
-bi auth config --auth-url https://idm.example.com --api-url https://reports.example.com --username "<user>" --client-id "<client-id>" --org "<enterprise-shortname>"
+bi auth config --auth-url https://idm.example.com --api-url https://reports.example.com --username "<user>" --client-id "<client-id>"
 bi auth login --password "<password>"
 bi auth status
 bi auth refresh
@@ -68,7 +68,8 @@ bi company select "<enterpriseShortname>@<authHostname>"
 bi company delete "<enterpriseShortname>@<authHostname>"
 ```
 
-Company keys use the explicit shortname and lowercase auth hostname. Select/delete
+Company keys use the enterprise short name, read from the client ID, and the lowercase
+auth hostname. Select/delete
 require an exact key; deleting the active entry clears selection without guessing
 another. Successful login saves and selects its company; failed login preserves
 profiles. Configuration prepares the next login without changing active tokens.
@@ -79,9 +80,9 @@ failure +1 hour while retaining still-valid tokens. Known-expired token sets are
 removed without refresh; new login is required. Manual `bi auth refresh` checks all
 profiles now, bypassing cooldown. No daemon; help/local/dry-run commands stay offline.
 
-**BI uses `id_token` as its Bearer token, not `access_token`.** The client ID is opaque
-and preserved exactly. Unlike STS, BI documentation does not guarantee that decoding
-it yields the enterprise shortname, so `--org` is explicit. Username case is preserved.
+**BI uses `id_token` as its Bearer token, not `access_token`.** The enterprise short
+name comes from the client ID (Base64 of `<short name>.<UUID>`); there is no `--org`.
+The client ID is preserved exactly. Username case is preserved.
 
 | Platform | Shared per-user state directory |
 |---|---|

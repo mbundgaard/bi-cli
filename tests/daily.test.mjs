@@ -7,7 +7,7 @@ import { dailyEndpoints } from '../dist/areas/aggregations.js';
 import { buildDailyRequest, executeDaily } from '../dist/daily-requests.js';
 import { StateStore, DAY } from '../dist/state.js';
 import { parseJson } from '../dist/json.js';
-import { setup, tokens, form } from './helpers.mjs';
+import { setup, tokens, form, clientIdFor } from './helpers.mjs';
 const state = { schemaVersion: 1, auth: { orgName: 'synthetic', apiUrl: 'https://reports.example.invalid' } };
 const body = { locRef: 'L-1', busDt: '2024-02-29' };
 const operation = dailyEndpoints[0];
@@ -116,7 +116,7 @@ test('daily calls pin active company and notify only after successful non-quiet 
   const s = await setup(t, (req, res) => { req.resume(); assert.match(req.url, /test-enterprise/); assert.equal(req.headers.authorization, 'Bearer synthetic-id'); res.end(raw); });
   await s.store.mutate(async current => { current.tokens = tokens(); });
   const original = (await s.store.loadCompanies()).activeCompany, other = 'OTHER@127.0.0.1';
-  await s.store.mutateCompanies(async r => { r.companies[other] = { ...r.companies[original], auth: { ...r.companies[original].auth, orgName: 'OTHER' }, tokens: { ...tokens(), idToken: 'other-id' }, refreshAfter: new Date(Date.now() + DAY).toISOString() }; });
+  await s.store.mutateCompanies(async r => { r.companies[other] = { ...r.companies[original], auth: { ...r.companies[original].auth, orgName:'OTHER',clientId:clientIdFor('OTHER') }, tokens: { ...tokens(), idToken: 'other-id' }, refreshAfter: new Date(Date.now() + DAY).toISOString() }; });
   class Switching extends StateStore { count = 0; async loadCompanies() { if (++this.count === 2) await s.store.mutateCompanies(async r => { r.activeCompany = other; }); return super.loadCompanies(); } }
   let out = '', notices = 0;
   t.mock.method(process.stdout, 'write', (chunk, cb) => { out += chunk; if (typeof cb === 'function') cb(); return true; });

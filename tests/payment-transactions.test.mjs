@@ -7,7 +7,7 @@ import { buildPaymentTransactionRequest, executePaymentTransaction } from '../di
 import { paymentTransactionEndpoints as endpoints } from '../dist/areas/payment-transactions.js';
 import { StateStore, DAY } from '../dist/state.js';
 import { parseJson } from '../dist/json.js';
-import { setup, tokens, form } from './helpers.mjs';
+import { setup, tokens, form, clientIdFor } from './helpers.mjs';
 const state = { schemaVersion: 1, auth: { orgName: 'synthetic', apiUrl: 'https://reports.example.invalid' } };
 const body = e => ({[e.accountScoped ? 'acctCode' : 'locRef']: e.accountScoped ? '000Synthetic' : 'L-1', [e.dateField]: '2024-02-29'});
 const options = e => ({[e.accountScoped ? 'accountCode' : 'locRef']: e.accountScoped ? '000Synthetic' : 'L-1', [e.dateOption]: '2024-02-29'});
@@ -101,7 +101,7 @@ for (const e of endpoints) {
     const s = await setup(t, (req, res) => { req.resume(); assert.match(req.url, /test-enterprise/); assert.equal(req.headers.authorization, 'Bearer synthetic-id'); res.end(raw); });
     await s.store.mutate(async current => { current.tokens = tokens(); });
     const original = (await s.store.loadCompanies()).activeCompany, other = 'OTHER@127.0.0.1';
-    await s.store.mutateCompanies(async r => { r.companies[other] = {...r.companies[original], auth: {...r.companies[original].auth, orgName: 'OTHER'}, tokens: {...tokens(), idToken: 'other-id'}, refreshAfter: new Date(Date.now() + DAY).toISOString()}; });
+    await s.store.mutateCompanies(async r => { r.companies[other] = {...r.companies[original], auth: {...r.companies[original].auth, orgName:'OTHER',clientId:clientIdFor('OTHER')}, tokens: {...tokens(), idToken: 'other-id'}, refreshAfter: new Date(Date.now() + DAY).toISOString()}; });
     class Switching extends StateStore { count = 0; async loadCompanies() { if (++this.count === 2) await s.store.mutateCompanies(async r => { r.activeCompany = other; }); return super.loadCompanies(); } }
     let out = '', notices = 0; t.mock.method(process.stdout, 'write', (chunk, cb) => { out += chunk; if (typeof cb === 'function') cb(); return true; });
     const notify = async () => { assert.equal(out, raw); notices++; };

@@ -7,7 +7,7 @@ import { fiscalEndpoints } from '../dist/areas/fiscal-transactions.js';
 import { buildFiscalRequest, executeFiscal } from '../dist/fiscal-transactions.js';
 import { StateStore, DAY } from '../dist/state.js';
 import { parseJson } from '../dist/json.js';
-import { setup, tokens, form } from './helpers.mjs';
+import { setup, tokens, form, clientIdFor } from './helpers.mjs';
 const state={schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}};
 const body={locRef:'L-1',busDt:'2024-02-29'};
 const base=e=>['fiscal-transactions',e.noun,'list'];
@@ -71,7 +71,7 @@ for(const e of fiscalEndpoints)for(const status of [200,400,401,302])test(`${e.n
 });
 test('fiscal identity pinned across selection changes and quiet/notifier lifecycle retained',async t=>{
   const s=await setup(t,(req,res)=>{req.resume();assert.match(req.url,/test-enterprise/);assert.equal(req.headers.authorization,'Bearer synthetic-id');res.end(raw[0]);});await s.store.mutate(async c=>{c.tokens=tokens();});
-  const original=(await s.store.loadCompanies()).activeCompany,other='OTHER@127.0.0.1';await s.store.mutateCompanies(async r=>{r.companies[other]={...r.companies[original],auth:{...r.companies[original].auth,orgName:'OTHER'},tokens:{...tokens(),idToken:'other-id'},refreshAfter:new Date(Date.now()+DAY).toISOString()};});
+  const original=(await s.store.loadCompanies()).activeCompany,other='OTHER@127.0.0.1';await s.store.mutateCompanies(async r=>{r.companies[other]={...r.companies[original],auth:{...r.companies[original].auth,orgName:'OTHER',clientId:clientIdFor('OTHER')},tokens:{...tokens(),idToken:'other-id'},refreshAfter:new Date(Date.now()+DAY).toISOString()};});
   class Switching extends StateStore{count=0;async loadCompanies(){if(++this.count===2)await s.store.mutateCompanies(async r=>{r.activeCompany=other;});return super.loadCompanies();}}
   let out='',notices=0;t.mock.method(process.stdout,'write',(chunk,cb)=>{out+=chunk;if(typeof cb==='function')cb();return true;});const options={locRef:body.locRef,businessDate:body.busDt},notify=async()=>{assert.equal(out,raw[0]);notices++;};
   assert.equal(await executeFiscal(fiscalEndpoints[0],new Switching(s.directory),options,s.directory,notify),0);assert.equal(notices,1);assert.equal(out,raw[0]);assert.equal((await s.store.loadCompanies()).activeCompany,other);

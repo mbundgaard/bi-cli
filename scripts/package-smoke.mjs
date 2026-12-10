@@ -97,7 +97,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'preview-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','pos-dimensions','locations','list','--all-locations','--dry-run'], store);`
   ], { encoding: 'utf8' });
   assert.equal(preview.status, 0, preview.stderr);
@@ -107,7 +107,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'transaction-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','pos-transactions','guest-checks','list','--loc-ref','synthetic','--business-date','2024-02-29','--closed-only','false','--rvc-num','9007199254740993','--dry-run'],store);`
   ], { encoding: 'utf8' });
   assert.equal(transactionPreview.status, 0, transactionPreview.stderr);
@@ -118,7 +118,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'daily-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','aggregations','daily','menu-items','list','--loc-ref','synthetic','--business-date','2024-02-29','--include','locRef,busDt,revenueCenters.rvcNum','--dry-run'],store);`
   ], { encoding: 'utf8' });
   assert.equal(dailyPreview.status, 0, dailyPreview.stderr);
@@ -128,7 +128,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'control-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','aggregations','daily','control','list','--loc-ref','synthetic','--open-business-date','2024-02-29','--rvc-num','9007199254740993','--dry-run'],store);`
   ], { encoding: 'utf8' });
   assert.equal(controlPreview.status, 0, controlPreview.stderr); assert.match(controlPreview.stdout, /9007199254740993/);
@@ -139,7 +139,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'quarter-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','aggregations','quarter-hour','operations','list','--loc-ref','synthetic','--business-date','2024-02-29','--include','locRef,busDt,revenueCenters.quarterHours.qtrHrNum','--dry-run'],store);`
   ], { encoding: 'utf8' });
   assert.equal(quarterPreview.status, 0, quarterPreview.stderr);
@@ -149,7 +149,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'cash-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','cash-management','details','list','--loc-ref','synthetic','--business-date','2024-02-29','--include','locRef,busDt,revenueCenters.cmDetails.cmItemNum','--dry-run'],store);`
   ], { encoding: 'utf8' });
   assert.equal(cashPreview.status, 0, cashPreview.stderr);
@@ -160,7 +160,7 @@ try {
       `import { main } from ${JSON.stringify(module('cli.js'))};
        import { StateStore } from ${JSON.stringify(module('state.js'))};
        const store = new StateStore(${JSON.stringify(path.join(temp, 'fiscal-state'))});
-       await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+       await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
        process.exitCode = await main(['node','bi','fiscal-transactions',${JSON.stringify(noun)},'list','--loc-ref','synthetic','--business-date','2024-02-29','--include','locRef,busDt,revenueCenters.rvcNum','--dry-run'],store);`
     ], { encoding: 'utf8' });
     assert.equal(fiscalPreview.status, 0, fiscalPreview.stderr);
@@ -171,7 +171,7 @@ try {
     `import { main } from ${JSON.stringify(module('cli.js'))};
      import { StateStore } from ${JSON.stringify(module('state.js'))};
      const store = new StateStore(${JSON.stringify(path.join(temp, 'kitchen-state'))});
-     await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+     await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
      process.exitCode = await main(['node','bi','kitchen-performance','details','list','--loc-ref','synthetic','--business-date','2024-02-29','--trans-since-utc','2024-02-29T10:00:00.1234567','--include','revenueCenters.rvcNum','--search-criteria','where equals(revenueCenters.rvcNum,7)','--application-name','Synthetic','--dry-run'],store);`
   ], { encoding: 'utf8' });
   assert.equal(kitchenPreview.status, 0, kitchenPreview.stderr);
@@ -182,7 +182,7 @@ try {
       `import { main } from ${JSON.stringify(module('cli.js'))};
        import { StateStore } from ${JSON.stringify(module('state.js'))};
        const store = new StateStore(${JSON.stringify(path.join(temp, 'labor-state'))});
-       await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+       await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
        process.exitCode = await main(['node','bi','labor','time-cards','list','--loc-ref','synthetic',...${JSON.stringify(dates)},'--ext-payroll-id','000Synthetic','--include-adjustments','false','--changed-since-utc','2024-03-01T10:00:00.1234567','--dry-run'],store);`
     ], { encoding: 'utf8' });
     assert.equal(laborPreview.status, 0, laborPreview.stderr);
@@ -199,7 +199,7 @@ try {
       `import { main } from ${JSON.stringify(module('cli.js'))};
        import { StateStore } from ${JSON.stringify(module('state.js'))};
        const store = new StateStore(${JSON.stringify(path.join(temp, 'payment-state'))});
-       await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+       await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
        process.exitCode = await main(['node','bi','payment-dimensions',${JSON.stringify(noun)},'list',...${JSON.stringify(scope)},'--application-name','Synthetic','--dry-run'],store);`
     ], { encoding: 'utf8' });
     assert.equal(paymentPreview.status, 0, paymentPreview.stderr);
@@ -214,7 +214,7 @@ try {
       `import { main } from ${JSON.stringify(module('cli.js'))};
        import { StateStore } from ${JSON.stringify(module('state.js'))};
        const store = new StateStore(${JSON.stringify(path.join(temp, 'payment-transaction-state'))});
-       await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'https://reports.example.invalid'}});
+       await store.save({schemaVersion:1,auth:{clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',apiUrl:'https://reports.example.invalid'}});
        process.exitCode = await main(['node','bi','payment-transactions',${JSON.stringify(noun)},'list',${JSON.stringify(account ? '--account-code' : '--loc-ref')},'000Synthetic',${JSON.stringify(flag)},'2024-02-29','--dry-run'],store);`
     ], { encoding: 'utf8' });
     assert.equal(paymentPreview.status, 0, paymentPreview.stderr);
@@ -231,7 +231,7 @@ try {
      await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
      try {
        const store = new StateStore(${JSON.stringify(path.join(temp, 'delivery-state'))});
-       await store.save({schemaVersion:1,auth:{orgName:'synthetic',apiUrl:'http://127.0.0.1:'+server.address().port,authUrl:'http://127.0.0.1:'+server.address().port,clientId:'opaque-synthetic',username:'Synthetic_User'},
+       await store.save({schemaVersion:1,auth:{apiUrl:'http://127.0.0.1:'+server.address().port,authUrl:'http://127.0.0.1:'+server.address().port,clientId:'c3ludGhldGljLjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMg==',username:'Synthetic_User'},
          tokens:{idToken:'synthetic-id',refreshToken:'synthetic-refresh',codeVerifier:'a'.repeat(43),obtainedAt:new Date().toISOString(),expiresIn:3600}});
        process.exitCode = await main(['node','bi','pos-dimensions','menu-items','list','--loc-ref','synthetic','--quiet'],store);
      } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }`

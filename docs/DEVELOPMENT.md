@@ -176,7 +176,8 @@ deploy key.
 ## BI-specific contracts
 
 - Use `id_token`, not STS `access_token`; do not share state or infer cross-API permission.
-- Treat client IDs as opaque and preserve padding/case. Require explicit enterprise shortname.
+- Read the enterprise short name from the client ID (`src/identity.ts`); there is no `--org`.
+  Send the client ID unchanged, padding and case included.
 - Preserve the cookies returned by Oracle; do not recreate the STS 0.4.0 login-cookie bug.
 - Numeric-string token lifetimes must be supported without guessing expiry durations.
 - Token response bodies/reset tokens may contain secrets even on failure; allowlist diagnostics.
@@ -251,7 +252,7 @@ are forwarded unchanged; current live tests require the guide's where-prefixed f
 Request builders consume one BI profile, never the full registry. The execution
 wrapper captures the active key, reads input once, validates before any network,
 maintains all due profiles, then rebuilds with the same key's latest coherent profile.
-Keep location scope, opaque client IDs, exact JSON numbers and ID-token selection.
+Keep location scope, client IDs sent unchanged (the short name read from them), exact JSON numbers and ID-token selection.
 
 Config stages login without replacing profiles. Successful login saves/selects its
 key; same-key/username duplicates report expiry. Recheck renewal after locking and

@@ -23,6 +23,7 @@ import { kitchenEndpoint } from './areas/kitchen-performance.js';
 import { registerFiscal } from './fiscal-transactions.js';
 import { fiscalEndpoints } from './areas/fiscal-transactions.js';
 import { cashManagementEndpoint } from './areas/cash-management.js';
+import { organizationFromClientId } from './identity.js';
 import { CliError, Exit, localResult, reportError } from './output.js';
 const implementedAreas = ['pos-dimensions', 'pos-transactions', 'aggregations', 'cash-management', 'fiscal-transactions', 'kitchen-performance', 'labor', 'payment-dimensions', 'payment-transactions'];
 const version = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
@@ -87,20 +88,22 @@ export function createProgram(store = new StateStore(), setExit: (code: number) 
     .option('--auth-url <url>', 'IDM HTTPS base URL from the BI API account details')
     .option('--api-url <url>', 'BI application HTTPS base URL from the account details (used for data queries)')
     .option('--username <user>', 'BI API account username; case is preserved')
-    .option('--client-id <id>', 'Opaque BI client ID, preserved exactly; no STS-format assumption')
-    .option('--org <shortname>', 'Explicit enterprise shortname; do not infer it from a BI client ID')
-    .addHelpText('after', '\nExample (replace placeholders):\n  bi auth config --auth-url https://idm.example.com --api-url https://reports.example.com --username "<user>" --client-id "<client-id>" --org "<shortname>"\nNo URLs, accounts or organization values are guessed. Passwords are not configuration.\nSuccessful login saves/selects the company. Failed login preserves profiles/selection.\nTo replace a same-user login/configuration, select its exact key and explicitly log out first.\n')
+    .option('--client-id <id>', 'BI client ID from the account details, preserved exactly; the enterprise short name is read from it')
+    .addHelpText('after', '\nExample (replace placeholders):\n  bi auth config --auth-url https://idm.example.com --api-url https://reports.example.com --username "<user>" --client-id "<client-id>"\nThe enterprise short name comes from the client ID, which is Base64 of <short name>.<UUID>.\nNo URLs or accounts are guessed. Passwords are not configuration.\nSuccessful login saves/selects the company. Failed login preserves profiles/selection.\nTo replace a same-user login/configuration, select its exact key and explicitly log out first.\n')
     .action(async opts => {
       if (!Object.keys(opts).length) { const state = await store.load(); localResult('auth config', { configPath: store.file, config: state.auth }); return; }
       await store.mutateCompanies(async registry => {
         const current = registry.activeCompany ? activeState(registry) : undefined;
         const state: State = { schemaVersion: 1, auth: { ...(registry.pending?.auth ?? current?.auth ?? {}) } };
-        for (const [option, field] of [['authUrl', 'authUrl'], ['apiUrl', 'apiUrl'], ['username', 'username'], ['clientId', 'clientId'], ['org', 'orgName']] as const) {
+        for (const [option, field] of [['authUrl', 'authUrl'], ['apiUrl', 'apiUrl'], ['username', 'username'], ['clientId', 'clientId']] as const) {
           if (opts[option] !== undefined) {
             const value = nonblank(opts[option], option);
             state.auth[field] = ['authUrl', 'apiUrl'].includes(option) ? baseUrl(value) : value;
           }
         }
+        // The short name is read from the client ID, never given separately.
+        if (state.auth.clientId) state.auth.orgName = organizationFromClientId(state.auth.clientId);
+        else delete state.auth.orgName;
         if (JSON.stringify(state.auth) === JSON.stringify(current?.auth)) delete registry.pending;
         else registry.pending = state;
       });
