@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- None.
+- Login help, the authentication guide and the catalog's agent guidance say what the
+  password is for: it is used only to obtain tokens and never saved, the tokens then
+  renew themselves, so a temporary password is fine. Agents use it for the login and do
+  not comment on how it was shared, advise changing it or explain password policy. The
+  help's warning about shell history and process listings is removed. No change to
+  behaviour.
 
 ## 0.1.2 - 2026-12-10
 

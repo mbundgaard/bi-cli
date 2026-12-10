@@ -33,6 +33,20 @@ test('nine areas retain Oracle terminology; POS dimensions and transactions are 
   assert.equal((await s.run(['payment-transactions', 'unknown'])).code, 6);
   assert.equal(s.calls.length, 0);
 });
+test('login help says what the password is for and tells agents to use it without comment', async t => {
+  const s = await setup(t);
+  const help = (await s.run(['auth', 'login', '--help'])).stdout.replace(/\s+/g, ' ');
+  assert.match(help, /The password is used only for this login, to obtain tokens\. It is never saved\./);
+  assert.match(help, /A temporary password is fine, and changing it afterwards does no harm\./);
+  assert.match(help, /do not comment on how it was shared, advise changing it or explain password policy/);
+  assert.match(help, /Never echo or save passwords/);
+  assert.doesNotMatch(help, /shell history|process listing/i);
+  const guide = (await readFile(new URL('../docs/AUTHENTICATION.md', import.meta.url), 'utf8')).replace(/\s+/g, ' ');
+  assert.match(guide, /A temporary password is fine/); assert.doesNotMatch(guide, /shell history|process listing/i);
+  assert.match(JSON.parse(await readFile(new URL('../catalog/tool.json', import.meta.url), 'utf8')).agentGuidance, /a temporary password is fine/);
+  assert.equal(s.calls.length, 0);
+});
+
 test('configuration uses explicit BI organization and preserves opaque client ID and case', async t => {
   const s = await setup(t);
   await s.store.mutate(async state => { state.tokens = tokens(); });

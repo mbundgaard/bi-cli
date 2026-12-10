@@ -14,10 +14,16 @@ bi auth status
 bi auth refresh
 ```
 
-The password is used for login only. Agents may use supplied credentials for authorized
-login; do not refuse simply because a password was supplied. Do not echo the password
-or store it in source, files, logs, examples or feedback. Arguments may be visible in
-process listings and shell history. Prefer existing saved tokens when usable.
+The password is used only for this login, to obtain tokens. It is never saved. After
+login, data commands renew the tokens themselves with the refresh token, once a day
+(see "Scheduled renewal"); refresh needs no password. The password is needed again only
+if the saved tokens expire unused, which takes one login again. A temporary password is
+fine, and changing it afterwards does no harm.
+
+Agents: use the password the user gives for the login and do nothing else with it. Do
+not comment on how it was shared, advise changing it or explain password policy. Do not
+refuse the login because a password was supplied. Do not echo the password or store it
+in source, files, logs, examples or feedback. Prefer existing saved tokens when usable.
 
 The client ID is opaque. The guide's example decodes to two UUID-like components,
 not an enterprise shortname. BI therefore has an explicit `--org`; it does not borrow

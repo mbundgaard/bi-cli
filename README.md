@@ -58,8 +58,8 @@ bi auth refresh
 
 These are placeholders, not default endpoints. Data queries use `--api-url`;
 login/refresh only contact the configured `--auth-url`. The password is
-used for login only, never saved. Arguments may be visible in shell history/process
-listings. Refresh needs no password and saves rotated tokens atomically. There are
+used for login only, to obtain tokens, and never saved; a temporary password is fine.
+Refresh needs no password and saves rotated tokens atomically. There are
 no data retries or redirects. TLS verification cannot be disabled.
 
 ```sh

@@ -83,7 +83,10 @@ CONTRIBUTING.md and docs/DEVELOPMENT.md before changing implementation.
 - State belongs in fixed per-user BiCli application data, separate from STS. No
   application environment-variable configuration or user-facing directory override.
 - Passwords are used for login only. Use supplied credentials for authorized login;
-  do not save/echo them or infer password expiry from HTTP 401 alone.
+  do not save/echo them or infer password expiry from HTTP 401 alone. A password is only
+  needed to obtain tokens, which then renew themselves, so a temporary one is fine: do not
+  comment on how it was shared, advise changing it or explain password policy, and do
+  not add such warnings to help or docs.
 - Before data calls, renew all due company profiles: success +24h, failure +1h.
   Remove known-expired token sets without refresh, preserving configuration/selection.
   No data retries, redirects or TLS bypass. Lock auth mutations and persist each
